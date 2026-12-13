@@ -147,7 +147,7 @@ Render sets `PORT` itself. Free services sleep when idle, so the first request c
 
 ### 3. Client: Vercel
 
-1. In `client/vercel.json`, replace `YOUR-API.onrender.com` with your Render host and commit.
+1. In `client/vercel.json`, replace `game-tracker-e68s.onrender.com` with your own Render host and commit.
 2. Import the repository and set the root directory to `client`. The rest comes from `vercel.json`.
 
 Vercel forwards `/api/*` to Render, so the browser sees one origin and no CORS setup is needed.
