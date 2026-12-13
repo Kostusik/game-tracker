@@ -1,0 +1,184 @@
+<header class="sticky top-0 z-30 border-b border-line bg-bg">
+  <div
+    class="mx-auto grid max-w-[100rem] grid-cols-[1fr_auto] items-center gap-x-6 gap-y-3 px-4 py-3 sm:px-6 md:grid-cols-[auto_minmax(0,36rem)_auto] md:justify-between"
+  >
+    <app-logo />
+    <app-game-search
+      #search
+      class="max-md:order-last max-md:col-span-2"
+      [addedAppids]="store.appids()"
+      (picked)="dialog.set({ kind: 'add', result: $event })"
+    />
+    <div class="flex min-w-0 items-center gap-1">
+      <span class="max-w-48 truncate text-sm text-muted max-lg:hidden">{{ auth.email() }}</span>
+      <button
+        type="button"
+        class="btn-icon"
+        aria-label="Вийти з акаунта"
+        title="Вийти з акаунта"
+        (click)="auth.logout()"
+      >
+        <app-icon name="logout" />
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="mx-auto max-w-[100rem] px-4 pt-6 pb-24 sm:px-6 sm:pt-8">
+  <h1 class="sr-only">Мої ігри</h1>
+
+  @switch (store.state()) {
+    @case ('loading') {
+      <div aria-busy="true" aria-label="Завантаження списку">
+        <div class="grid grid-cols-4 gap-3 pb-4 sm:max-w-2xl sm:gap-6">
+          @for (tab of tabs(); track tab.label) {
+            <div class="space-y-2.5">
+              <div class="skeleton h-9 w-12"></div>
+              <div class="skeleton h-3.5 w-16"></div>
+            </div>
+          }
+        </div>
+        <app-slow-hint class="block" />
+        <div class="card-grid mt-10">
+          @for (i of skeletons; track i) {
+            <div class="rounded-lg border border-line bg-surface">
+              <div class="skeleton aspect-[460/215] rounded-b-none"></div>
+              <div class="space-y-3 p-3.5">
+                <div class="skeleton h-4 w-3/4"></div>
+                <div class="skeleton h-3.5 w-1/2"></div>
+                <div class="skeleton h-11"></div>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    @case ('failed') {
+      <div role="alert" class="mx-auto max-w-md py-24 text-center">
+        <p class="text-lg">{{ store.error() }}</p>
+        <button type="button" class="btn btn-primary mt-5" (click)="store.load()">
+          Завантажити ще раз
+        </button>
+      </div>
+    }
+
+    @case ('ready') {
+      @if (store.games().length) {
+        <div class="mb-7 flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
+          <nav aria-label="Фільтр за статусом" class="w-full max-sm:-order-2 sm:w-auto">
+            <ul class="grid grid-cols-4 sm:flex sm:gap-9">
+              @for (tab of tabs(); track tab.label) {
+                @let active = tab.status === activeStatus();
+                <li>
+                  <a
+                    [routerLink]="[]"
+                    [queryParams]="{ status: tab.status }"
+                    queryParamsHandling="merge"
+                    class="group block rounded-sm py-1"
+                    [attr.aria-current]="active ? 'true' : null"
+                  >
+                    <span
+                      class="block font-display text-4xl leading-none font-semibold tabular-nums transition-colors duration-150 sm:text-5xl"
+                      [class]="active ? 'text-accent' : 'text-fg group-hover:text-accent'"
+                      >{{ tab.count }}</span
+                    >
+                    <span
+                      class="mt-2 block text-sm sm:text-[0.9375rem]"
+                      [class]="active ? 'font-medium text-fg' : 'text-muted group-hover:text-fg'"
+                      >{{ tab.label }}</span
+                    >
+                  </a>
+                </li>
+              }
+            </ul>
+          </nav>
+
+          <label class="flex items-center gap-2.5 text-sm text-muted">
+            Сортування
+            <select class="select pl-3" (change)="changeSort($event)">
+              @for (option of sortOptions; track option[0]) {
+                <option [value]="option[0]" [selected]="option[0] === activeSort()">
+                  {{ option[1] }}
+                </option>
+              }
+            </select>
+          </label>
+
+          <!-- Share of completed / playing / planned. The numbers above say the same in text. -->
+          <div class="flex h-1.5 basis-full gap-1 max-sm:-order-1" aria-hidden="true">
+            <span class="bg-accent" [style.flex-grow]="store.counts().completed"></span>
+            <span class="bg-accent/45" [style.flex-grow]="store.counts().playing"></span>
+            <span class="bg-line" [style.flex-grow]="store.counts().planned"></span>
+          </div>
+        </div>
+
+        @if (visibleGames().length) {
+          <ul class="card-grid">
+            @for (game of visibleGames(); track game.id) {
+              <li>
+                <app-game-card
+                  [game]="game"
+                  (statusChange)="changeStatus(game, $event)"
+                  (edit)="dialog.set({ kind: 'edit', game })"
+                  (remove)="deleting.set(game)"
+                />
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="mx-auto max-w-md py-20 text-center text-muted">{{ emptyFilterText() }}</p>
+        }
+      } @else {
+        <section class="mx-auto max-w-lg pt-12 text-center sm:pt-20">
+          <div class="mx-auto mb-9 grid max-w-sm grid-cols-3 gap-3" aria-hidden="true">
+            <div class="aspect-[460/215] rounded-md border border-dashed border-line-strong"></div>
+            <div
+              class="flex aspect-[460/215] items-center justify-center rounded-md border border-accent text-accent"
+            >
+              <app-icon name="search" />
+            </div>
+            <div class="aspect-[460/215] rounded-md border border-dashed border-line-strong"></div>
+          </div>
+          <h2 class="font-display text-2xl font-semibold">Список ще порожній</h2>
+          <p class="mt-3 text-muted">
+            Знайдіть гру за назвою, оберіть статус, і вона з’явиться тут з обкладинкою зі Steam.
+          </p>
+          <button type="button" class="btn btn-primary mt-6" (click)="search.focus()">
+            Знайти першу гру
+          </button>
+        </section>
+      }
+    }
+  }
+</main>
+
+@if (dialog(); as target) {
+  <app-game-dialog [target]="target" (closed)="dialog.set(null)" />
+}
+
+@if (deleting(); as game) {
+  <dialog
+    appModal
+    class="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-lg border border-line bg-surface p-6 text-fg"
+    aria-labelledby="delete-title"
+    aria-describedby="delete-text"
+    (dismissed)="deleting.set(null)"
+  >
+    <h2 id="delete-title" class="font-display text-xl leading-snug font-semibold break-words">
+      Видалити {{ game.name }}?
+    </h2>
+    <p id="delete-text" class="mt-2 text-muted">Гра зникне зі списку разом з оцінкою й нотаткою.</p>
+    <div class="mt-6 flex justify-end gap-2">
+      <button type="button" class="btn btn-secondary" (click)="deleting.set(null)">Залишити</button>
+      <button
+        type="button"
+        class="btn btn-danger"
+        [disabled]="deletePending()"
+        (click)="confirmDelete(game)"
+      >
+        Видалити
+      </button>
+    </div>
+  </dialog>
+}

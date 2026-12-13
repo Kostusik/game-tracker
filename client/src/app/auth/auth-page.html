@@ -1,0 +1,116 @@
+<div class="grid min-h-dvh lg:grid-cols-[minmax(26rem,5fr)_7fr]">
+  <main class="flex flex-col px-5 py-6 sm:px-10">
+    <app-logo />
+
+    <div class="my-auto w-full max-w-sm self-center py-10">
+      <h1 class="font-display text-3xl leading-tight font-semibold">
+        {{ isLogin() ? 'Вхід' : 'Новий акаунт' }}
+      </h1>
+      <p class="mt-2 text-muted">
+        {{
+          isLogin()
+            ? 'Ваш список ігор зі Steam: пройдені, поточні й заплановані.'
+            : 'Потрібні лише пошта й пароль.'
+        }}
+      </p>
+
+      <form class="mt-8 space-y-5" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <div>
+          <label for="email" class="mb-1.5 block text-sm font-medium">Пошта</label>
+          <input
+            id="email"
+            type="email"
+            class="field min-h-12"
+            formControlName="email"
+            autocomplete="email"
+            [attr.aria-invalid]="!!emailError"
+            [attr.aria-describedby]="emailError ? 'email-error' : null"
+          />
+          @if (emailError; as message) {
+            <p id="email-error" class="mt-1.5 text-sm text-danger">{{ message }}</p>
+          }
+        </div>
+
+        <div>
+          <label for="password" class="mb-1.5 block text-sm font-medium">Пароль</label>
+          <div class="relative">
+            <input
+              id="password"
+              [type]="passwordVisible() ? 'text' : 'password'"
+              class="field min-h-12 pr-12"
+              formControlName="password"
+              maxlength="72"
+              [attr.autocomplete]="isLogin() ? 'current-password' : 'new-password'"
+              [attr.aria-invalid]="!!passwordError"
+              [attr.aria-describedby]="
+                passwordError ? 'password-error' : isLogin() ? null : 'password-hint'
+              "
+            />
+            <button
+              type="button"
+              class="btn-icon absolute top-0.5 right-0.5"
+              aria-label="Показати пароль"
+              [attr.aria-pressed]="passwordVisible()"
+              [class.text-accent]="passwordVisible()"
+              (click)="passwordVisible.set(!passwordVisible())"
+            >
+              <app-icon name="show" />
+            </button>
+          </div>
+          @if (passwordError; as message) {
+            <p id="password-error" class="mt-1.5 text-sm text-danger">{{ message }}</p>
+          } @else if (!isLogin()) {
+            <p id="password-hint" class="mt-1.5 text-sm text-muted">Щонайменше 8 символів.</p>
+          }
+        </div>
+
+        <div role="alert">
+          @if (error(); as message) {
+            <p class="flex gap-2 text-sm text-danger"><app-icon name="alert" />{{ message }}</p>
+          }
+        </div>
+
+        <button type="submit" class="btn btn-primary min-h-12 w-full" [disabled]="pending()">
+          @if (pending() === 'form') {
+            Зачекайте…
+          } @else {
+            {{ isLogin() ? 'Увійти' : 'Створити акаунт' }}
+          }
+        </button>
+        @if (pending()) {
+          <app-slow-hint />
+        }
+      </form>
+
+      <p class="mt-5 text-sm text-muted">
+        {{ isLogin() ? 'Ще немає акаунта?' : 'Вже є акаунт?' }}
+        <a
+          [routerLink]="isLogin() ? '/register' : '/login'"
+          class="inline-block py-2 font-medium text-fg underline decoration-line-strong underline-offset-4 hover:decoration-accent"
+          (click)="error.set(null)"
+          >{{ isLogin() ? 'Зареєструватися' : 'Увійти' }}</a
+        >
+      </p>
+
+      <section class="mt-8 border-t border-line pt-6" aria-labelledby="demo-title">
+        <h2 id="demo-title" class="font-medium">Демо-акаунт із готовим списком</h2>
+        <dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+          <dt class="text-muted">Пошта</dt>
+          <dd class="select-all">{{ demo.email }}</dd>
+          <dt class="text-muted">Пароль</dt>
+          <dd class="select-all">{{ demo.password }}</dd>
+        </dl>
+        <button
+          type="button"
+          class="btn btn-secondary mt-4 w-full"
+          [disabled]="pending()"
+          (click)="enterDemo()"
+        >
+          {{ pending() === 'demo' ? 'Зачекайте…' : 'Увійти в демо' }}
+        </button>
+      </section>
+    </div>
+  </main>
+
+  <app-cover-wall class="hidden border-l border-line lg:block" />
+</div>

@@ -1,0 +1,68 @@
+<article
+  class="group relative flex h-full flex-col rounded-lg border border-line bg-surface transition duration-200 ease-out focus-within:border-accent hover:z-10 hover:scale-[1.03] hover:border-accent hover:shadow-[0_0_24px_-6px] hover:shadow-accent/40"
+>
+  <app-cover [src]="game().coverUrl" [name]="game().name" class="rounded-t-[7px]" />
+
+  <div class="flex flex-1 flex-col px-3.5 pt-3">
+    <h3 class="leading-snug font-semibold">
+      <!-- ::after stretches the link over the card; the controls below sit above it. -->
+      <a
+        [href]="url()"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="line-clamp-2 break-words after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-accent"
+        >{{ game().name }}<span class="sr-only"> (Steam, нова вкладка)</span></a
+      >
+    </h3>
+    <p class="mt-1.5 flex items-baseline gap-2 text-sm text-muted">
+      @if (game().rating; as rating) {
+        <span class="font-display font-semibold text-fg"
+          ><span class="sr-only">Оцінка </span>{{ rating }}/10</span
+        >
+      }
+      <span>Додано {{ added() }}</span>
+    </p>
+    @if (game().note; as note) {
+      <p class="mt-2 line-clamp-2 text-sm break-words text-fg/85">{{ note }}</p>
+    }
+  </div>
+
+  <div class="relative z-10 mt-3 flex items-center gap-0.5 p-2 pt-0">
+    <div class="relative min-w-0 flex-1">
+      <app-icon
+        [name]="game().status"
+        class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2"
+        [class]="game().status === 'planned' ? 'text-muted' : 'text-accent'"
+      />
+      <select
+        class="select w-full truncate pl-8.5"
+        [attr.aria-label]="'Статус: ' + game().name"
+        (change)="changeStatus($event)"
+      >
+        @for (status of statuses; track status) {
+          <option [value]="status" [selected]="status === game().status">
+            {{ labels[status] }}
+          </option>
+        }
+      </select>
+    </div>
+    <button
+      type="button"
+      class="btn-icon"
+      [attr.aria-label]="'Оцінка й нотатка: ' + game().name"
+      title="Оцінка й нотатка"
+      (click)="edit.emit()"
+    >
+      <app-icon name="edit" class="size-4.5" />
+    </button>
+    <button
+      type="button"
+      class="btn-icon hover:text-danger"
+      [attr.aria-label]="'Видалити зі списку: ' + game().name"
+      title="Видалити зі списку"
+      (click)="remove.emit()"
+    >
+      <app-icon name="delete" class="size-4.5" />
+    </button>
+  </div>
+</article>

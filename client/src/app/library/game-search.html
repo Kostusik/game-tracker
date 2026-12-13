@@ -1,0 +1,102 @@
+<app-icon name="search" class="pointer-events-none absolute top-3 left-3.5 text-muted" />
+<input
+  #field
+  type="text"
+  role="combobox"
+  class="field min-h-11 px-11"
+  placeholder="Знайти гру в Steam"
+  aria-label="Знайти гру в Steam, щоб додати до списку"
+  aria-autocomplete="list"
+  aria-controls="suggestions"
+  autocomplete="off"
+  spellcheck="false"
+  enterkeyhint="search"
+  maxlength="100"
+  [value]="term()"
+  [attr.aria-expanded]="expanded()"
+  [attr.aria-activedescendant]="activeIndex() >= 0 ? 'suggestion-' + activeIndex() : null"
+  (input)="onInput(field.value)"
+  (focus)="open.set(true)"
+  (click)="open.set(true)"
+  (keydown)="onKeydown($event)"
+/>
+@if (term()) {
+  <button
+    type="button"
+    class="btn-icon absolute top-0 right-0"
+    aria-label="Очистити пошук"
+    (click)="clear()"
+  >
+    <app-icon name="close" class="size-4" />
+  </button>
+}
+<span class="sr-only" role="status">{{ announcement() }}</span>
+
+<div
+  class="absolute inset-x-0 top-full z-40 mt-2 max-h-[min(27rem,65dvh)] overflow-y-auto overscroll-contain rounded-lg border border-line bg-surface shadow-2xl shadow-black"
+  [class.hidden]="!expanded()"
+  [attr.aria-busy]="state().kind === 'loading'"
+>
+  @switch (state().kind) {
+    @case ('loading') {
+      @for (row of [1, 2, 3, 4]; track row) {
+        <div class="flex items-center gap-3 p-2">
+          <div class="skeleton h-[2.82rem] w-30 shrink-0"></div>
+          <div class="skeleton h-4 w-1/2"></div>
+        </div>
+      }
+    }
+    @case ('error') {
+      <div class="flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
+        <p role="alert">{{ errorText() }}</p>
+        <button type="button" class="btn btn-secondary" (click)="retry()">Повторити</button>
+      </div>
+    }
+    @case ('results') {
+      @if (!items().length) {
+        <p class="p-4 text-sm text-muted">
+          У Steam немає гри «{{ term().trim() }}». Спробуйте англійську назву або коротший запит.
+        </p>
+      }
+    }
+  }
+  <ul id="suggestions" role="listbox" aria-label="Ігри зі Steam">
+    @for (item of items(); track item.appid; let i = $index) {
+      @let added = addedAppids().has(item.appid);
+      <!-- mousedown is cancelled so the input keeps focus and the list stays open. -->
+      <li
+        [id]="'suggestion-' + i"
+        role="option"
+        class="flex items-center gap-3 p-2 pr-4"
+        [class]="added ? 'cursor-default' : 'cursor-pointer'"
+        [class.bg-raised]="i === activeIndex()"
+        [attr.aria-selected]="i === activeIndex()"
+        [attr.aria-disabled]="added"
+        (mousedown)="$event.preventDefault()"
+        (mousemove)="activeIndex.set(i)"
+        (click)="pick(item)"
+      >
+        <img
+          [src]="item.thumbnailUrl"
+          alt=""
+          width="231"
+          height="87"
+          loading="lazy"
+          class="h-[2.82rem] w-30 shrink-0 rounded-sm bg-raised object-cover"
+          [class.opacity-40]="added"
+        />
+        <span
+          class="line-clamp-2 min-w-0 text-[0.9375rem] leading-snug"
+          [class.text-muted]="added"
+          >{{ item.name }}</span
+        >
+        @if (added) {
+          <span class="ml-auto flex shrink-0 items-center gap-1.5 text-sm text-muted">
+            <app-icon name="completed" class="size-4 text-accent" />
+            У списку
+          </span>
+        }
+      </li>
+    }
+  </ul>
+</div>

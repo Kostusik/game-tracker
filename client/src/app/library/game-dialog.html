@@ -1,0 +1,139 @@
+<dialog
+  appModal
+  class="m-auto max-h-[calc(100dvh-2rem)] w-[min(34rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain rounded-lg border border-line bg-surface text-fg"
+  aria-labelledby="dialog-title"
+  (dismissed)="closed.emit()"
+>
+  <div class="relative">
+    @if (coverUrl(); as url) {
+      <app-cover [src]="url" [name]="name()" />
+    } @else {
+      <div class="aspect-[460/215]" [class]="appError() ? 'bg-raised' : 'skeleton'"></div>
+    }
+    <button
+      type="button"
+      class="btn-icon absolute top-2 right-2 bg-bg/80 text-fg"
+      aria-label="Закрити"
+      (click)="closed.emit()"
+    >
+      <app-icon name="close" />
+    </button>
+  </div>
+
+  <form class="p-5 sm:p-6" (submit)="$event.preventDefault(); save()">
+    <h2 id="dialog-title" class="font-display text-xl leading-snug font-semibold break-words">
+      {{ name() }}
+    </h2>
+
+    @if (isAdd()) {
+      @if (app(); as details) {
+        <p class="mt-1.5 text-sm text-muted">{{ facts() }}</p>
+        <p class="mt-3 text-sm leading-relaxed text-fg/85" lang="en">{{ details.description }}</p>
+      } @else if (appError(); as message) {
+        <div role="alert" class="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm">
+          <p class="text-danger">{{ message }}</p>
+          <button type="button" class="btn btn-secondary" (click)="loadApp()">Повторити</button>
+        </div>
+      } @else {
+        <div class="mt-3 space-y-2.5" aria-busy="true" aria-label="Завантаження опису">
+          <div class="skeleton h-3.5 w-2/3"></div>
+          <div class="skeleton h-3.5"></div>
+          <div class="skeleton h-3.5 w-4/5"></div>
+        </div>
+      }
+    }
+
+    <fieldset class="mt-6">
+      <legend class="mb-2 text-sm font-medium">Статус</legend>
+      <div class="grid gap-2 sm:grid-cols-[1fr_auto_1fr]">
+        @for (option of statuses; track option) {
+          <label
+            class="relative flex min-h-11 items-center gap-2 rounded-md border border-line px-3 text-sm whitespace-nowrap transition-colors duration-150 hover:border-line-strong has-checked:border-accent has-checked:bg-accent/10 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
+          >
+            <input
+              type="radio"
+              name="status"
+              class="sr-only"
+              [value]="option"
+              [checked]="status() === option"
+              (change)="status.set(option)"
+            />
+            <app-icon
+              [name]="option"
+              class="size-4"
+              [class]="status() === option ? 'text-accent' : 'text-muted'"
+            />
+            {{ labels[option] }}
+          </label>
+        }
+      </div>
+    </fieldset>
+
+    <fieldset class="mt-5">
+      <legend class="mb-2 text-sm font-medium">
+        Оцінка <span class="text-muted">(необов’язково)</span>
+      </legend>
+      <div class="grid grid-cols-5 gap-1.5 sm:grid-cols-10">
+        @for (value of ratings; track value) {
+          <label
+            class="relative flex h-11 items-center justify-center rounded-md border border-line font-display font-medium transition-colors duration-150 hover:border-line-strong has-checked:border-accent has-checked:bg-accent has-checked:text-bg has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
+          >
+            <input
+              type="radio"
+              name="rating"
+              class="sr-only"
+              [value]="value"
+              [checked]="rating() === value"
+              (change)="rating.set(value)"
+            />
+            {{ value }}
+          </label>
+        }
+      </div>
+      @if (rating() !== null) {
+        <button
+          type="button"
+          class="mt-1 min-h-11 text-sm text-muted underline decoration-line-strong underline-offset-4 hover:text-fg"
+          (click)="rating.set(null)"
+        >
+          Прибрати оцінку
+        </button>
+      }
+    </fieldset>
+
+    <div class="mt-5">
+      <div class="mb-2 flex items-baseline justify-between text-sm">
+        <label for="note" class="font-medium"
+          >Нотатка <span class="text-muted">(необов’язково)</span></label
+        >
+        <span class="text-muted tabular-nums">{{ note().length }}/{{ noteLimit }}</span>
+      </div>
+      <textarea
+        #noteField
+        id="note"
+        rows="3"
+        class="field block resize-y py-2.5"
+        [attr.maxlength]="noteLimit"
+        [value]="note()"
+        (input)="note.set(noteField.value)"
+      ></textarea>
+    </div>
+
+    <div role="alert">
+      @if (saveError(); as message) {
+        <p class="mt-4 flex gap-2 text-sm text-danger"><app-icon name="alert" />{{ message }}</p>
+      }
+    </div>
+
+    <div class="mt-6 flex justify-end gap-2">
+      <button type="button" class="btn btn-secondary" (click)="closed.emit()">Скасувати</button>
+      <button type="submit" class="btn btn-primary" [disabled]="saving() || (isAdd() && !app())">
+        @if (saving()) {
+          Зачекайте…
+        } @else {
+          {{ isAdd() ? 'Додати до списку' : 'Зберегти' }}
+        }
+      </button>
+    </div>
+  </form>
+</dialog>
