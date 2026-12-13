@@ -2,7 +2,7 @@
 
 A personal list of games: finished, in progress and planned. Search the Steam store, add a game with one click, then rate it and leave yourself a note. Game names and covers come from Steam. The interface is in Ukrainian.
 
-**Live demo:** _add the Vercel URL here_
+**Live demo:** https://game-tracker-lime.vercel.app
 
 | | |
 | --- | --- |
